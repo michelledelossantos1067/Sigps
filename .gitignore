@@ -6,6 +6,7 @@ obj/
 .vs/
 .vscode/
 appsettings.Development.json
+appsettings.Production.json
 
 ## Rider / VS
 .idea/

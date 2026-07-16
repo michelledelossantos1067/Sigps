@@ -37,7 +37,14 @@ builder.Host.UseSerilog((context, services, configuration) =>
                 "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] [{SourceContext}] [{CorrelationId}] {Message:lj}{NewLine}{Exception}");
     }
 });
-
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "Falta la configuración 'ConnectionStrings:DefaultConnection'. " +
+        "En desarrollo, defínela con 'dotnet user-secrets'. En producción, " +
+        "defínela como variable de entorno 'ConnectionStrings__DefaultConnection'.");
+}
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));

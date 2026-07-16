@@ -1,0 +1,49 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: sigps-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${DB_SA_PASSWORD:?Debes definir DB_SA_PASSWORD en el archivo .env}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    healthcheck:
+      test: [ "CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - sigps-network
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sigps-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
+      ConnectionStrings__DefaultConnection: >-
+        Server=sqlserver,1433;Database=SigpsDb;User Id=sa;Password=${DB_SA_PASSWORD};TrustServerCertificate=True;
+    ports:
+      - "8080:8080"
+    volumes:
+      - api-logs:/app/logs
+    restart: unless-stopped
+    networks:
+      - sigps-network
+
+volumes:
+  sqlserver-data:
+  api-logs:
+
+networks:
+  sigps-network:
+    driver: bridge

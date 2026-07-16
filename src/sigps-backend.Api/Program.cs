@@ -1,11 +1,16 @@
 using Api.Middlewares;
+using Application.Common.Behaviors;
+using Application.Common.Mappings;
+using FluentValidation;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using Serilog;
 using Serilog.Events;
 using sigps_backend.Api.Middleware;
-using sigps_backend.Infrastructure.Persistence;
-
+using sigps_backend.Application;
+using sigps_backend.Infrastructure.Persistence
+;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Host.UseSerilog((context, services, configuration) =>
@@ -82,6 +87,16 @@ builder.Services.AddSwaggerGen(options =>
         options.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
     }
 });
+var applicationAssembly = typeof(AssemblyReference).Assembly;
+
+builder.Services.AddMediatR(cfg =>
+{
+    cfg.RegisterServicesFromAssembly(applicationAssembly);
+    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+});
+builder.Services.AddValidatorsFromAssembly(applicationAssembly);
+
+builder.Services.AddMapsterConfiguration(applicationAssembly);
 
 var app = builder.Build();
 app.UseExceptionHandling();
